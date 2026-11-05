@@ -14,7 +14,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { createInterface } from 'node:readline';
 
-import { DataClient, OutcometickError, DEFAULT_BASE_URL } from '../client/data.mjs';
+import { DataClient, OutcometickError, DEFAULT_BASE_URL, SMART_LISTS as LISTS } from '../client/data.mjs';
 import { get as apiGet, post as apiPost } from './api-client.mjs';
 import { SDK_VERSION, BacktestRejection } from '../api/lib/backtest-contract.mjs';
 
@@ -274,7 +274,7 @@ export const TOOLS = [
       type: 'object',
       properties: {
         day: DAY,
-        list: { type: 'string', enum: ['top100', 'top1000'], description: 'top1000 needs the Top 1000 plan' },
+        list: { type: 'string', enum: LISTS, description: 'Your plan decides which lists you can download; smart_days names them' },
         dir: { type: 'string', description: 'Directory to save into (created if missing). Defaults to the current directory.' },
       },
       required: ['day', 'list'],
@@ -284,7 +284,7 @@ export const TOOLS = [
     run: async (a, ctx) => {
       // day and list become the file name on the user's disk: fixed shapes only.
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(a.day ?? ''))) throw new ToolError('day must be YYYY-MM-DD');
-      if (a.list !== 'top100' && a.list !== 'top1000') throw new ToolError('list must be top100 or top1000');
+      if (!LISTS.includes(a.list)) throw new ToolError(`list must be one of ${LISTS.join(', ')}`);
       await mkdir(path.resolve(ctx.cwd, a.dir ?? '.'), { recursive: true });
       const dir = await realpath(path.resolve(ctx.cwd, a.dir ?? '.'));
       const target = path.join(dir, `smart-${a.list}-${a.day}.csv.zst`);

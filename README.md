@@ -5,7 +5,7 @@
   scripts/publish-sdk-repos.mjs and overwritten wholesale on each publish.
   An edit made here survives until the next publish and then disappears.
 
-  Generated from monorepo revision e035dda7a86e04d3656384149e92ba251bc51c95.
+  Generated from monorepo revision 7a1940fc34b9c21492d9c01f133ea7b0b64d7f78.
 -->
 
 # outcometick
@@ -149,8 +149,8 @@ top-ranked Polymarket traders.
 ```ts
 const smart = new DataClient({ key: process.env.OT_SMART_KEY });
 const { days } = await smart.smartDays();                  // newest first
-const day = days.find((d) => d.lists.top100?.status === "published")?.day;
-if (day) await smart.smartDownload(day, "top100", { saveTo: "top100.csv.zst" });  // verified
+const day = days.find((d) => d.lists.top1000?.status === "published")?.day;
+if (day) await smart.smartDownload(day, "top1000", { saveTo: "top1000.csv.zst" });  // verified
 ```
 
 What the lists are and what each column means:

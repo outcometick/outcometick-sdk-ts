@@ -10,6 +10,7 @@ export type Filter = string | readonly string[];
 export declare const NO_VALUE: 'none';
 
 export declare const DEFAULT_BASE_URL: string;
+export declare const SMART_LISTS: readonly SmartList[];
 
 /** An error carrying the status and whatever the API said alongside it. */
 export declare class OutcometickError extends Error {
@@ -136,27 +137,34 @@ export type SmartListState =
   | { status: 'stopped'; reason: string | null }
   | { status: 'missing' };
 
+export type SmartList = 'top100' | 'top1000' | 'top3000' | 'qualified';
+
 export interface SmartDaysResult {
-  /** 'smart100' | 'smart1000' */
+  /** 'smart100' | 'smart1000' | 'smart3000' | 'smartall' */
   plan: string;
   /** The lists this plan may download. */
-  lists: Array<'top100' | 'top1000'>;
+  lists: SmartList[];
   window: { from: string; to: string } | null;
   /** Newest first, every calendar day in the window. */
-  days: Array<{ day: string; lists: Partial<Record<'top100' | 'top1000', SmartListState>> }>;
+  days: Array<{ day: string; lists: Partial<Record<SmartList, SmartListState>> }>;
 }
 
 export interface SmartDownloadResult {
   bytes: Uint8Array;
   sha256: string | null;
   day: string;
-  list: 'top100' | 'top1000';
+  list: SmartList;
 }
 
-export interface SmartCoverage {
+export interface SmartListCoverage {
   firstDay: string | null;
   lastDay: string | null;
   days: number;
+}
+
+export interface SmartCoverage extends SmartListCoverage {
+  /** Each list on its own: top3000 and qualified start later than top1000. */
+  lists: Record<SmartList, SmartListCoverage>;
 }
 
 export interface DataClientOptions {
@@ -197,7 +205,7 @@ export declare class DataClient {
   /** Smart money (its own key): the days this key may download. */
   smartDays(): Promise<SmartDaysResult>;
   /** Smart money: one day's zstd CSV, checksum-verified. */
-  smartDownload(day: string, list?: 'top100' | 'top1000', options?: DownloadOptions): Promise<SmartDownloadResult>;
+  smartDownload(day: string, list?: SmartList, options?: DownloadOptions): Promise<SmartDownloadResult>;
   /** Public: how many smart-money days are published. */
   smartCoverage(): Promise<SmartCoverage>;
   /** Public: smart-money plans (USD) and whether it is on sale. */

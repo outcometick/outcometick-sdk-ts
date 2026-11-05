@@ -10,6 +10,9 @@ export const DEFAULT_BASE_URL = 'https://outcometick.com';
 /** The sentinel that names files with no value for a dimension. */
 export const NO_VALUE = 'none';
 
+/** The smart-money daily lists; a plan reaches some of them (smartDays names which). */
+export const SMART_LISTS = Object.freeze(['top100', 'top1000', 'top3000', 'qualified']);
+
 /**
  * API error with status, response body and URL. Out-of-coverage 403 responses
  * include floor and ceiling in the body.
@@ -221,8 +224,8 @@ export class DataClient {
   // ---------- smart money -----------------------------------------------
   //
   // Smart-money endpoints require a separate key: data keys receive 403 here
-  // and smart-money keys receive 403 on data endpoints. Daily lists are top100
-  // or top1000 (Top 1000 access). Endpoints return 503 when unavailable for sale.
+  // and smart-money keys receive 403 on data endpoints. Daily lists are top100,
+  // top1000, top3000 or qualified; smartDays() names the ones your plan has. Endpoints return 503 when unavailable for sale.
 
   /** The days this smart-money key may download, newest first, each list's status. */
   async smartDays() {
@@ -234,12 +237,17 @@ export class DataClient {
    * against the sha256 the server sends with the redirect.
    *
    * @param day   'YYYY-MM-DD'; take it from smartDays(), not from the calendar
-   * @param list  'top100' | 'top1000'
+   * @param list  'top100' | 'top1000' | 'top3000' | 'qualified'; left out, top1000
+   *              if this key's plan has it, otherwise the plan's first list
    * @returns {Promise<{bytes: Uint8Array, sha256: string|null, day: string, list: string}>}
    */
-  async smartDownload(day, list = 'top100', { verify = true, saveTo = null } = {}) {
+  async smartDownload(day, list = null, { verify = true, saveTo = null } = {}) {
     if (!day) throw new Error('smartDownload needs a day');
-    if (list !== 'top100' && list !== 'top1000') throw new Error("list must be 'top100' or 'top1000'");
+    if (list !== null && !SMART_LISTS.includes(list)) throw new Error(`list must be one of ${SMART_LISTS.join(', ')}`);
+    if (list === null) {
+      const { lists } = await this.smartDays();
+      list = lists.includes('top1000') ? 'top1000' : lists[0];
+    }
     const { bytes, sha256 } = await this._downloadVia(
       '/v1/smart/download', { day, list }, null, `${day}/${list}`, { verify, saveTo },
     );

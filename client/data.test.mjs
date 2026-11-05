@@ -332,13 +332,22 @@ test('smartDownload follows the redirect itself, verifies the checksum, and neve
 
 test('smartDownload refuses bytes whose checksum does not match', async () => {
   await withApi(async (api, ot) => {
-    await assert.rejects(() => ot.smartDownload('2026-10-08'), /checksum mismatch for 2026-10-08\/top100/);
+    await assert.rejects(() => ot.smartDownload('2026-10-08', 'top1000'), /checksum mismatch for 2026-10-08\/top1000/);
   }, { '/v1/smart/download': smartRedirect('0'.repeat(64)) });
+});
+
+test('smartDownload with no list uses top1000 if the plan has it, else the plan\'s first list', async () => {
+  for (const [lists, want] of [[['top100'], 'top100'], [['top100', 'top1000'], 'top1000'], [['top1000', 'top3000', 'qualified'], 'top1000']]) {
+    await withApi(async (api, ot) => {
+      assert.equal((await ot.smartDownload('2026-10-08')).list, want);
+      assert.equal(api.seen.find((s) => s.path === '/v1/smart/download').query.list, want);
+    }, { '/v1/smart/download': smartRedirect(SHA), '/v1/smart/days': (_q, _r, _u, json) => json(200, { lists, days: [] }) });
+  }
 });
 
 test('smartDownload checks its arguments before calling out', async () => {
   await withApi(async (api, ot) => {
-    await assert.rejects(() => ot.smartDownload('2026-10-08', 'all'), /top100' or 'top1000/);
+    await assert.rejects(() => ot.smartDownload('2026-10-08', 'all'), /list must be one of top100, top1000, top3000, qualified/);
     await assert.rejects(() => ot.smartDownload(), /needs a day/);
     assert.equal(api.seen.length, 0);
   });
