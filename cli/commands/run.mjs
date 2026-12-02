@@ -156,7 +156,7 @@ export async function cmdRun({ dir, flags }) {
   const dataRoot = flags.data;
   if (!dataRoot) {
     throw new Error('--data is required: point it at an unpacked sample archive\n'
-      + '  curl -L https://github.com/outcometick/polymarket-tick-data-samples/releases/latest/download/polymarket-data-samples.tar.gz | tar xz');
+      + '  curl -L https://github.com/outcometick/polymarket-data-samples/releases/latest/download/polymarket-data-samples.tar.gz | tar xz');
   }
   // A directory with a markets file at its top is the user's own data for any
   // binary market (runner/generic-data.mjs), not the outcometick archive.
@@ -164,7 +164,7 @@ export async function cmdRun({ dir, flags }) {
   if (!generic && !await looksLikeArchive(dataRoot)) {
     throw new Error(`${path.resolve(dataRoot)} does not look like an archive — no recognisable data files under it\n`
       + '  the sample archive is a release download, not the git repository:\n'
-      + '  curl -L https://github.com/outcometick/polymarket-tick-data-samples/releases/latest/download/polymarket-data-samples.tar.gz | tar xz');
+      + '  curl -L https://github.com/outcometick/polymarket-data-samples/releases/latest/download/polymarket-data-samples.tar.gz | tar xz');
   }
 
   const files = await readSubmission(dir);

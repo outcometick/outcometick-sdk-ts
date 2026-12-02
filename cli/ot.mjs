@@ -87,7 +87,7 @@ const USAGE = `ot ${SDK_VERSION} — outcometick strategy tools
       --api <url>     API base (default https://outcometick.com)
 
   Free sample data:
-      curl -L https://github.com/outcometick/polymarket-tick-data-samples/releases/latest/download/polymarket-data-samples.tar.gz | tar xz
+      curl -L https://github.com/outcometick/polymarket-data-samples/releases/latest/download/polymarket-data-samples.tar.gz | tar xz
 `;
 
 /** Parse argv into {command, dir, flags}. */

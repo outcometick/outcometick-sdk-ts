@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 export const TEMPLATES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'templates');
 export const TEMPLATE_LANGS = ['python', 'nodejs'];
-const SAMPLE = 'https://github.com/outcometick/polymarket-tick-data-samples/releases/latest/download/polymarket-data-samples.tar.gz';
+const SAMPLE = 'https://github.com/outcometick/polymarket-data-samples/releases/latest/download/polymarket-data-samples.tar.gz';
 
 /** Every template, with its metadata, in a stable order. */
 export async function listTemplates() {
