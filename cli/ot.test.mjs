@@ -180,7 +180,6 @@ test('ot run refuses a data root that is not an archive', async () => {
 });
 
 test('ot run refuses on_trade on predict, as the queue does', async () => {
-  const { buildPredictFixture } = await import('../client/backtest/fixture-archive.mjs');
   const dir = await fixture({
     'outcometick.json': JSON.stringify({
       schema: 1, language: 'nodejs@24', entry: 'strategy.mjs:T',
@@ -189,7 +188,10 @@ test('ot run refuses on_trade on predict, as the queue does', async () => {
     'strategy.mjs': 'import { Strategy } from "outcometick";\n'
       + 'export default class T extends Strategy { onMarketOpen() {} onTrade() { return null; } }\n',
   });
-  const archive = await buildPredictFixture(await mkdtemp(path.join(tmpdir(), 'ot-predict-')));
+  // The refusal comes before any data is read, so one recognisable predict path is
+  // archive enough. (The fixture builder is monorepo-only: this test ships in the
+  // npm mirror.)
+  const archive = await fixture({ 'data/predict-fun/markets/predict-markets-2026-09-08.jsonl.gz': '' });
   try {
     const { code, stderr } = await ot(['run', dir, '--data', archive, '--venue', 'predict']);
     assert.equal(code, 1);
