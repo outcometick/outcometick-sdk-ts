@@ -16,6 +16,7 @@ import {
   SDK_VERSION, LIMITS, BacktestRejection, MAX_BACKTEST_DAYS,
 } from '../api/lib/backtest-contract.mjs';
 import { checkSubmission, MANIFEST_NAME } from '../api/lib/backtest-manifest.mjs';
+import { assertHooksServable } from '../api/lib/backtest-datasets.mjs';
 import { analyzeSource } from '../runner/analyze/index.mjs';
 
 const USAGE = `ot ${SDK_VERSION} — outcometick strategy tools
@@ -23,10 +24,11 @@ const USAGE = `ot ${SDK_VERSION} — outcometick strategy tools
   ot init <dir> --template <id> [--lang python|nodejs]
       Start from a working strategy. \`ot init\` alone lists the templates.
 
-  ot check <dir>
+  ot check <dir> [--venue polymarket|predict]
       Validate the manifest, the entry point, the hook signatures and every
       import. Touches no data and costs nothing. This is the exact validator
-      the queue runs.
+      the queue runs. --venue also refuses hooks that venue cannot feed
+      (on_trade on predict).
 
   ot run <dir> --data <archive> [--date <YYYY-MM-DD>] [--venue polymarket|predict] [--out <file>]
       Replay locally against a cloned sample archive, using the same engine
@@ -173,6 +175,8 @@ function reportRejection(err, json) {
 async function cmdCheck({ dir, flags }) {
   const files = await readSubmission(dir);
   const res = await validate(files);
+  // Without dates there is no coverage to check, but a named venue still refuses hooks it cannot feed.
+  if (flags.venue) assertHooksServable({ hooks: res.manifest.hooks, venue: flags.venue });
   if (flags.json) {
     process.stdout.write(`${JSON.stringify({
       ok: true,

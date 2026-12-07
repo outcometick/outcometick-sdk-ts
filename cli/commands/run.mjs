@@ -18,7 +18,7 @@ import { loadSeries } from '../../runner/series-data.mjs';
 import { buildReport, fillStats, marketRows, feeModelReport, makerReport, ordersReport, recordReport } from '../../runner/engine/report.mjs';
 import { queueModelName, PRINT_LAG_MS } from '../../runner/engine/maker.mjs';
 import { sessionLines } from '../../runner/session-feed.mjs';
-import { feePolicyFor, restingPolicyFor, enginePolicyFor } from '../../api/lib/backtest-datasets.mjs';
+import { feePolicyFor, restingPolicyFor, enginePolicyFor, assertHooksServable } from '../../api/lib/backtest-datasets.mjs';
 import { fingerprintOfFiles, datasetDigest, localInputs } from '../../api/lib/backtest-fingerprint.mjs';
 import { buildArchive } from '../../runner/archive.mjs';
 import { createLineWriter } from '../../runner/stdin-writer.mjs';
@@ -223,6 +223,8 @@ export async function cmdRun({ dir, flags }) {
   }
   // A generic dataset holds no archive files, so this is polymarket for it.
   const venue = flags.venue ?? defaultVenue(await archiveVenues(dataRoot));
+  // Same hook/venue refusal as the queue (checkSubmission).
+  assertHooksServable({ hooks: manifest.hooks, venue });
 
   // Execution options (fok, order rules, quote guard, maker rebate, mirror
   // depth): one decision for the run, the same function the worker calls.

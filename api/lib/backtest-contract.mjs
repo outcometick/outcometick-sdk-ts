@@ -7,7 +7,7 @@ import { FIRST_COMPLETE_DAY, BACKTEST_WINDOW_DAYS } from './coverage-window.mjs'
 export const SCHEMA_VERSION = 1;
 
 /** SDK version reported by the docs page and stamped into every report. */
-export const SDK_VERSION = '3.1.1';
+export const SDK_VERSION = '3.1.2';
 
 /**
  * Sandbox image protocol version. Bump when engine, harness or result
@@ -198,6 +198,10 @@ export const CAPTURE_WINDOWS = Object.freeze({
     twap30s: Object.freeze({ from: '2026-08-07', to: null }),
     twap60s: Object.freeze({ from: '2026-08-07', to: null }),
     book: Object.freeze({ from: FIRST_COMPLETE_DAY.predict, to: null }),
+    // Not the real window (archived from 2026-12-02), and ARCHIVE_DATASETS.predict.trades
+    // reads nothing. Left wide on purpose: the editor's default manifest declares
+    // trades, so a narrower window would refuse every predict run. on_trade on
+    // predict is refused instead (assertHooksServable).
     trades: Object.freeze({ from: FIRST_COMPLETE_DAY.predict, to: null }),
     markets: Object.freeze({ from: FIRST_COMPLETE_DAY.predict, to: null }),
   }),

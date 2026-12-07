@@ -94,6 +94,32 @@ function shiftDay(day, delta) {
 const prevDay = (d) => shiftDay(d, -1);
 const nextDay = (d) => shiftDay(d, 1);
 
+export const PREDICT_TRADES_UNSUPPORTED = 'Predict.fun trades are not supported in backtests yet,'
+  + ' so on_trade would never fire on predict. Remove on_trade, or run on polymarket.';
+
+/**
+ * Refuse hooks the venue cannot feed. Replay does not read data/predict-fun/trades
+ * yet, so on_trade on predict would silently never fire. Keep in sync with _run in
+ * client/backtest/__init__.py.
+ */
+export function assertHooksServable({ hooks, venue }) {
+  // Lowercased like resolveScope, so `ot check --venue Predict` refuses as the API does.
+  if (String(venue ?? '').toLowerCase() === 'predict' && (hooks ?? []).includes('on_trade')) {
+    throw new BacktestRejection('E_COVERAGE', PREDICT_TRADES_UNSUPPORTED, { dataset: 'trades', venue });
+  }
+}
+
+/** assertHooksServable as a worker rejection ({code, detail}) or null. */
+export function hooksRejection({ hooks, venue }) {
+  try {
+    assertHooksServable({ hooks, venue });
+    return null;
+  } catch (err) {
+    if (err instanceof BacktestRejection) return { code: err.code, detail: err.detail };
+    throw err;
+  }
+}
+
 /**
  * Validate dataset windows, raising E_COVERAGE for the first gap. settlement
  * is exempt from this check because it resolves per market; metadata can

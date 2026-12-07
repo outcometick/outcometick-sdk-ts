@@ -22,6 +22,7 @@ export const DATASETS = {
   markets: 'Per-market metadata, strike and settlement outcome',
   tick_size_change: 'Tick-size changes',
   orderbook: 'Order-book snapshots (Predict.fun)',
+  trades: 'Trades, one line per match as broadcast (Predict.fun, from 2026-12-02)',
   klines: 'OHLC candles derived from the settlement feed, with a tick count — no trade volume; the settlement feed is a price feed',
   other: 'Uncategorised',
 };
@@ -42,6 +43,7 @@ export const DATASETS_ZH = {
   markets: '每个市场的元数据、strike 与结算结果',
   tick_size_change: '最小变动价位的变更',
   orderbook: '盘口快照（Predict.fun）',
+  trades: '逐笔成交，场方每次撮合广播一行（Predict.fun，2026-12-02 起）',
   klines: '由结算价流推导的 OHLC K 线，带 tick 计数——没有成交量，结算流是价格流不是成交流',
   other: '未归类',
 };
@@ -76,15 +78,16 @@ export function classifyPath(filePath) {
     if (ds === 'klines') {
       return { venue, dataset: 'klines', asset: assetOf(segs[3]), interval: num(segs[4]), ext };
     }
-    if (ds === 'orderbook') {
+    if (ds === 'orderbook' || ds === 'trades') {
       // Map HOURLY and DAILY to 1h and 1d. Recognise periods explicitly:
-      // BTC-OTHER and MARKET-<id> have no known interval.
+      // BTC-OTHER and MARKET-<id> have no known interval. Trades share the
+      // orderbook's <ASSET>-<PERIOD> series directories.
       const BY_WORD = { HOURLY: '1h', DAILY: '1d' };
       const m = /^([A-Za-z]+)-(\d+[mMhHdD]|HOURLY|DAILY)$/.exec(segs[3] ?? '');
       const period = m?.[2];
       return {
         venue,
-        dataset: 'orderbook',
+        dataset: ds,
         asset: assetOf(m?.[1] ?? segs[3]),
         interval: period ? (BY_WORD[period.toUpperCase()] ?? period.toLowerCase()) : null,
         ext,

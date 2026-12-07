@@ -7,7 +7,7 @@ import {
 } from './backtest-contract.mjs';
 import {
   normalizeDatasets, normalizeIntervals, normalizeLatency, normalizeCancelLatency, normalizeFeeBps,
-  assertCoverage, normalizeFok, normalizeOrderRules, normalizeMakerRebate, normalizeQuoteGuard, normalizeMirrorDepth,
+  assertCoverage, assertHooksServable, normalizeFok, normalizeOrderRules, normalizeMakerRebate, normalizeQuoteGuard, normalizeMirrorDepth,
   normalizeFeedLatency,
   normalizeQueueModel,
   normalizeRecordMs,
@@ -358,6 +358,7 @@ export function checkSubmission({ manifestText, manifest: manifestDoc, files, sc
   const manifest = validateManifest(doc);
   const checked = validateFiles(files, manifest);
   if (scope) {
+    assertHooksServable({ hooks: manifest.hooks, venue: scope.venue });
     assertCoverage({
       datasets: manifest.datasets,
       venue: scope.venue,
