@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -233,7 +233,8 @@ test('a slow call does not hold up a ping', async () => {
 });
 
 test('download_file saves into the directory and verifies the checksum', async () => {
-  const work = await mkdtemp(path.join(tmpdir(), 'ot-mcp-'));
+  // realpath: the server reports the path under its cwd, and macOS's tmpdir is a symlink.
+  const work = await realpath(await mkdtemp(path.join(tmpdir(), 'ot-mcp-')));
   try {
     const s = startServer({ env: { OT_KEY: DATA_KEY }, cwd: work });
     const r = await s.call('download_file', { date: DAY, name: 'BTCUSD-prices.csv.gz', dir: 'data' });
