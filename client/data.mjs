@@ -112,7 +112,7 @@ export class DataClient {
    *                    with from/to.
    * @param q.from      inclusive start; defaults to the newest day in scope.
    * @param q.to        inclusive end; defaults to `from`.
-   * @param q.venue     polymarket | predict-fun
+   * @param q.venue     polymarket | predict-fun | kalshi
    * @param q.dataset   prices | twap60s | book | klines | …  (see meta())
    * @param q.asset     the base symbol; BTC, ETH, SOL, … not the pair.
    *                    Files are named BTCUSD-…, but the asset dimension is

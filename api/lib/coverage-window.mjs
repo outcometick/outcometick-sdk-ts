@@ -5,6 +5,7 @@
 export const FIRST_COMPLETE_DAY = Object.freeze({
   polymarket: '2026-06-08', // 06-06 and 06-07 are partial
   predict: '2026-06-13',    // 06-12 is ~66% of the day
+  kalshi: '2026-12-09',     // 12-08 was the trial day (books started mid-day)
 });
 
 /**

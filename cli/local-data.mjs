@@ -154,23 +154,28 @@ export async function loadLocalDay({
   };
 }
 
-/** Days a local archive appears to hold, sorted. */
+/** Days a local archive appears to hold for the runner, sorted (Kalshi is not replayed). */
 export async function localDays(root) {
   const all = await walk(root);
   const days = new Set();
   for (const rel of all) {
+    if (classifyPath(rel).venue === 'kalshi') continue;
     const d = dayOfPath(rel);
     if (d) days.add(d);
   }
   return [...days].sort();
 }
 
-/** The venues a local archive holds data files for. */
+/**
+ * The venues a local archive holds data files for that the runner can replay.
+ * Kalshi files are downloadable but not replayed: they must not turn a
+ * Predict-only archive into an "ambiguous" one (the Python side ignores them too).
+ */
 export async function archiveVenues(root) {
   const venues = new Set();
   for (const rel of await walk(root)) {
     const meta = classifyPath(rel);
-    if (meta.dataset !== 'other') venues.add(meta.venue);
+    if (meta.dataset !== 'other' && meta.venue !== 'kalshi') venues.add(meta.venue);
   }
   return venues;
 }

@@ -21,8 +21,10 @@ export const DATASETS = {
   last_trade_price: 'Trade prints, unthrottled',
   markets: 'Per-market metadata, strike and settlement outcome',
   tick_size_change: 'Tick-size changes',
-  orderbook: 'Order-book snapshots (Predict.fun)',
-  trades: 'Trades, one line per match as broadcast (Predict.fun, from 2026-12-02)',
+  orderbook: 'Order book — snapshots on Predict.fun; on Kalshi a snapshot per market followed by its changes',
+  trades: 'Trades, one line per match (Predict.fun from 2026-12-02; Kalshi)',
+  index: 'Settlement index as relayed by Kalshi (CF Benchmarks real-time index, about once a second)',
+  gaps: 'Collection gaps for the day, per stream (Kalshi) — the stretches in which a book or index was not being received',
   klines: 'OHLC candles derived from the settlement feed, with a tick count — no trade volume; the settlement feed is a price feed',
   other: 'Uncategorised',
 };
@@ -42,8 +44,10 @@ export const DATASETS_ZH = {
   last_trade_price: '成交流，未抽稀',
   markets: '每个市场的元数据、strike 与结算结果',
   tick_size_change: '最小变动价位的变更',
-  orderbook: '盘口快照（Predict.fun）',
-  trades: '逐笔成交，场方每次撮合广播一行（Predict.fun，2026-12-02 起）',
+  orderbook: '盘口——Predict.fun 为快照；Kalshi 为每个市场一张快照加其后的变动',
+  trades: '逐笔成交，每次撮合一行（Predict.fun 自 2026-12-02 起；Kalshi）',
+  index: 'Kalshi 转发的结算指数（CF Benchmarks 实时指数，约每秒一次）',
+  gaps: '当日采集断档，按流列出（Kalshi）——没有收到盘口或指数的时段',
   klines: '由结算价流推导的 OHLC K 线，带 tick 计数——没有成交量，结算流是价格流不是成交流',
   other: '未归类',
 };
@@ -51,7 +55,7 @@ export const DATASETS_ZH = {
 const num = (s) => (s == null ? null : s);
 
 /**
- * @returns {{venue:'polymarket'|'predict', dataset:string, asset:string|null,
+ * @returns {{venue:'polymarket'|'predict'|'kalshi', dataset:string, asset:string|null,
  *            interval:string|null, ext:string}}
  */
 export function classifyPath(filePath) {
@@ -95,6 +99,38 @@ export function classifyPath(filePath) {
     }
     if (ds === 'prices') return { venue, dataset: 'prices', asset: assetOf(segs[3]), interval: null, ext };
     if (ds === 'markets') return { venue, dataset: 'markets', asset: null, interval: null, ext };
+    return { venue, dataset: 'other', asset: null, interval: null, ext };
+  }
+
+  // data/kalshi/<dataset>/[<series or index id>/]<file>
+  if (segs[1] === 'kalshi') {
+    const ds = segs[2];
+    if (ds === 'orderbook' || ds === 'trades') {
+      // series ticker: KX<ASSET>15M is the 15-minute market; KX<ASSET> (ranges) and
+      // KX<ASSET>D / E / H (above-below shapes) are the hourly series the collector
+      // follows (Kalshi /series frequency "hourly"); XRP's hourly range series is
+      // KXRIPPLE. Any other shape (monthly, yearly, one-off events) names no period.
+      // (matched per listed coin, not by a pattern: DOGE and RIPPLE end in a suffix letter)
+      const series = String(segs[3] ?? '').toUpperCase();
+      const shapes = [...ASSETS.map((a) => [a, a]), ['RIPPLE', 'XRP']].flatMap(([word, a]) => (word === 'RIPPLE'
+        ? [[`KX${word}`, a, '1h']]
+        : [[`KX${word}15M`, a, '15m'], ...['', 'D', 'E', 'H'].map((x) => [`KX${word}${x}`, a, '1h'])]));
+      const hit = shapes.find(([name]) => name === series);
+      return { venue, dataset: ds, asset: hit?.[1] ?? null, interval: hit?.[2] ?? null, ext };
+    }
+    // data/kalshi/klines/<index id>/<interval>/<file>: candles of the settlement index (BRTI is BTC)
+    if (ds === 'klines') {
+      const id = String(segs[3] ?? '').toUpperCase();
+      const sym = id === 'BRTI' ? 'BTC' : (/^([A-Z]+)USD_RTI$/.exec(id)?.[1] ?? null);
+      return { venue, dataset: 'klines', asset: sym && ASSETS.includes(sym) ? sym : null, interval: num(segs[4]), ext };
+    }
+    if (ds === 'index' || ds === 'index5hz') {
+      // CF Benchmarks ids: BRTI is bitcoin, the rest are <ASSET>USD_RTI
+      const id = String(segs[3] ?? '').toUpperCase();
+      const sym = id === 'BRTI' ? 'BTC' : (/^([A-Z]+)USD_RTI$/.exec(id)?.[1] ?? null);
+      return { venue, dataset: 'index', asset: sym && ASSETS.includes(sym) ? sym : null, interval: null, ext };
+    }
+    if (ds === 'markets' || ds === 'gaps') return { venue, dataset: ds, asset: null, interval: null, ext };
     return { venue, dataset: 'other', asset: null, interval: null, ext };
   }
 
@@ -187,3 +223,14 @@ export function summarise(metas) {
     nullable: [assetless ? 'asset' : null, intervalless ? 'interval' : null].filter(Boolean),
   };
 }
+
+/**
+ * A `venue` filter was given and none of its values is Kalshi. Read the way
+ * matchesQuery reads it (comma-separated alternatives, case-insensitive), so
+ * "cannot match a Kalshi file" here means exactly that there.
+ */
+export function venueFilterExcludesKalshi(venue) {
+  const named = [].concat(venue ?? []).flatMap((v) => String(v).split(',')).map((v) => v.trim().toLowerCase()).filter(Boolean);
+  return named.length > 0 && !named.includes('kalshi');
+}
+
