@@ -5,14 +5,14 @@
   scripts/publish-sdk-repos.mjs and overwritten wholesale on each publish.
   An edit made here survives until the next publish and then disappears.
 
-  Generated from monorepo revision 8111a693cac73125e8d8fe5f394fc1f00b4ea2ca.
+  Generated from monorepo revision 430f32283ffe0c821b7ffede7ca4d580a4ce57d1.
 -->
 
 # outcometick
 
 The TypeScript / JavaScript strategy SDK and the `ot` command line for
-[outcometick.com](https://outcometick.com) — tick-level data for Polymarket and
-Predict.fun crypto Up/Down markets.
+[outcometick.com](https://outcometick.com) — tick-level data for Polymarket,
+Predict.fun and Kalshi crypto Up/Down markets (backtests: Polymarket and Predict.fun).
 
 ```
 npm i -g outcometick

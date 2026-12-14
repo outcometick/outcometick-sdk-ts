@@ -3,7 +3,7 @@
 
 import { classifyPath } from '../api/lib/data-taxonomy.mjs';
 import { resolveSettlementStream, degradingCoverage, inputKeys } from '../api/lib/backtest-datasets.mjs';
-import { bookThrottleMs } from '../api/lib/backtest-contract.mjs';
+import { bookThrottleMs, venueHaltFor } from '../api/lib/backtest-contract.mjs';
 import { Book } from './engine/book.mjs';
 import { OUTCOME_TIE, OUTCOMES, FEE_MODEL_PM } from './engine/portfolio.mjs';
 
@@ -127,6 +127,7 @@ function polymarketRecord(row) {
     // because its book rows are not routed by token id.
     token_ids: upDownPair(row.token_ids),
     fee: feeOf(row),
+    venue: 'polymarket',
     raw: row,
   };
 }
@@ -164,6 +165,7 @@ function predictRecord(row) {
     stream: num(row.price_feed_id) == null ? null : 'prices',
     price_feed_id: num(row.price_feed_id),
     token_ids: [],
+    venue: 'predict',
     raw: row,
   };
 }
@@ -627,6 +629,9 @@ export function marketUnusable(market, inWindow) {
   if (!OUTCOMES.includes(market.outcome)) {
     return 'outcome could not be read';
   }
+  // The venue itself was not trading: a replayed fill here could not have happened.
+  const halt = venueHaltFor(market.venue, market.open_ts_ms, market.close_ts_ms);
+  if (halt) return halt;
   // Do not use trades to determine eligibility: decoded caches include them
   // even when the run does not declare them.
   if (!inWindow || !inWindow.some((e) => e.kind !== 'trade')) return 'no events inside the market window';

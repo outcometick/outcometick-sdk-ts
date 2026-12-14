@@ -7,7 +7,7 @@ import { FIRST_COMPLETE_DAY, BACKTEST_WINDOW_DAYS } from './coverage-window.mjs'
 export const SCHEMA_VERSION = 1;
 
 /** SDK version reported by the docs page and stamped into every report. */
-export const SDK_VERSION = '3.1.5';
+export const SDK_VERSION = '3.1.6';
 
 /**
  * Sandbox image protocol version. Bump when engine, harness or result
@@ -42,7 +42,51 @@ export const SANDBOX_IMAGE_TAG = '1.27.0';
  * Bump when events or market records change in runner/events.mjs, spool-day.mjs,
  * generic-data.mjs or their Python ports.
  */
-export const DECODE_SEMANTICS = 1;
+export const DECODE_SEMANTICS = 2;
+
+/**
+ * Upstream trading halts: stretches in which the venue itself matched no
+ * orders. A replayed fill inside one could not have happened, so a market whose
+ * window overlaps a halt is dropped from replay (marketUnusable in
+ * runner/events.mjs, market_unusable in client/backtest/decode.py) and coverage
+ * gives `why` as the reason. Half-open [from_ms, to_ms). Bump DECODE_SEMANTICS
+ * and regenerate _contract.json when this changes.
+ */
+export const VENUE_HALTS = Object.freeze({
+  polymarket: Object.freeze([
+    // Polymarket's scheduled matching-engine upgrade: books froze at 06:03,
+    // the first trade after it was at 08:08:42.
+    Object.freeze({
+      from_ms: Date.parse('2026-12-14T06:03:00Z'),
+      to_ms: Date.parse('2026-12-14T08:08:42Z'),
+      why: 'Polymarket exchange halted for scheduled maintenance (2026-12-14 06:03:00–08:08:42 UTC): no trading was possible',
+    }),
+  ]),
+  predict: Object.freeze([]),
+});
+
+/**
+ * The halts near one archive day, as [from_ms, to_ms] pairs (empty for most days).
+ * Part of the decoded-cache identity, so a day decoded under another halt list
+ * (an older worker, a rollback) is never served for it. One day of margin each
+ * side covers markets filed under a neighbouring day.
+ */
+export function venueHaltsNearDay(venue, day) {
+  const start = Date.parse(`${day}T00:00:00Z`) - 86_400_000;
+  const end = start + 3 * 86_400_000;
+  return (VENUE_HALTS[venue] ?? [])
+    .filter((h) => h.from_ms < end && h.to_ms > start)
+    .map((h) => [h.from_ms, h.to_ms]);
+}
+
+/** The halt reason for a market window, or null. Open/close of null never match. */
+export function venueHaltFor(venue, openMs, closeMs) {
+  if (openMs == null || closeMs == null) return null;
+  for (const h of VENUE_HALTS[venue] ?? []) {
+    if (openMs < h.to_ms && closeMs > h.from_ms) return h.why;
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Languages
