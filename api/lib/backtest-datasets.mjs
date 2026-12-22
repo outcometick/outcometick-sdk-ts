@@ -82,7 +82,8 @@ export function uncapturedRange(venue, dataset, from, to) {
   const badFrom = from < w.from ? from : null;
   const badTo = badFrom ? (to < w.from ? to : prevDay(w.from)) : null;
   if (badFrom) return { from: badFrom, to: badTo };
-  if (w.to && to > w.to) return { from: nextDay(w.to), to };
+  // a request wholly after the window's end reports its own range, not from the end
+  if (w.to && to > w.to) { const end = nextDay(w.to); return { from: from > end ? from : end, to }; }
   return null;
 }
 
@@ -131,9 +132,11 @@ export function assertCoverage({ datasets, venue, from, to }) {
     // Degrading datasets report coverage without blocking replay.
     if (DEGRADING_DATASETS.includes(ds)) continue;
     if (DERIVED_DATASETS[ds]) {
-      // Derived availability follows the source stream.
+      // Derived availability follows the source stream — its real window is coverageFrom
+      // where the venue records one (Polymarket's spot), else the source's own.
       const src = DERIVED_DATASETS[ds].from;
-      const gap = uncapturedRange(venue, src, from, to);
+      const cov = DERIVED_DATASETS[ds].coverageFrom;
+      const gap = uncapturedRange(venue, cov && CAPTURE_WINDOWS[venue]?.[cov] ? cov : src, from, to);
       if (gap) {
         throw new BacktestRejection('E_COVERAGE',
           `${ds} is derived from ${src}, which is not captured for ${gap.from}..${gap.to ?? gap.from} on ${venue}`,
@@ -151,6 +154,19 @@ export function assertCoverage({ datasets, venue, from, to }) {
         { dataset: ds, venue, gap, capturedFrom: w?.from ?? null, capturedTo: w?.to ?? null });
     }
   }
+}
+
+/**
+ * The local replays (`ot run`, client/backtest) check only the opt-in and
+ * derived datasets' windows: they read whatever the archive copy on disk holds,
+ * and a stream that silently stops mid-range (spot, and the TWAPs derived from
+ * the same ticks, after 2026-12-20) would replay without it and disagree with
+ * the hosted queue, which refuses. Same message
+ * and code as assertCoverage; mirrored in client/backtest/__init__.py.
+ */
+export function assertOptInCoverage({ datasets, venue, from, to }) {
+  const local = (datasets ?? []).filter((d) => OPT_IN_DATASETS.includes(d) || DERIVED_DATASETS[d]);
+  assertCoverage({ datasets: local, venue, from, to });
 }
 
 /**

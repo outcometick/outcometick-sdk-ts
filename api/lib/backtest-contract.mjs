@@ -7,7 +7,7 @@ import { FIRST_COMPLETE_DAY, BACKTEST_WINDOW_DAYS } from './coverage-window.mjs'
 export const SCHEMA_VERSION = 1;
 
 /** SDK version reported by the docs page and stamped into every report. */
-export const SDK_VERSION = '3.1.6';
+export const SDK_VERSION = '3.1.7';
 
 /**
  * Sandbox image protocol version. Bump when engine, harness or result
@@ -205,16 +205,21 @@ export const DEGRADING_DATASETS = Object.freeze(['bbo']);
 
 /**
  * Streams computed from archived inputs. Flag each derived row to distinguish
- * it from a captured stream.
+ * it from a captured stream. `from` is the archive input; `coverageFrom` is the
+ * window their availability follows where a venue records it: Polymarket's
+ * instantaneous ticks, whose real end CAPTURE_WINDOWS records on `spot` (prices
+ * keeps to: null, see there). A venue without that window uses `from`'s.
  */
 export const DERIVED_DATASETS = Object.freeze({
   'twap60s:derived': Object.freeze({
     from: 'prices',
+    coverageFrom: 'spot',
     produces: 'twap60s',
     lookbackSeconds: 60,
   }),
   'twap30s:derived': Object.freeze({
     from: 'prices',
+    coverageFrom: 'spot',
     produces: 'twap30s',
     lookbackSeconds: 30,
   }),
@@ -232,8 +237,12 @@ export const CAPTURE_WINDOWS = Object.freeze({
     book: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
     // Capture began at 2026-09-02T00:42:18.154Z; 09-03 is the first full day.
     bbo: Object.freeze({ from: '2026-09-03', to: null }),
-    // The same tree as `prices`, fed differently (see DATASETS.spot).
-    spot: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
+    // The same tree as `prices`, fed differently (see DATASETS.spot). The
+    // instantaneous stream stopped 2026-12-21 17:01 UTC (owner 2026-12-22: not
+    // bought back for now), so 12-20 is its last complete day. `prices` keeps
+    // to: null: settlement expansion reads it per range, and a missing file is
+    // skipped as twap30s's have been since 2026-10-20.
+    spot: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: '2026-12-20' }),
     trades: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
     markets: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
   }),

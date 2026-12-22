@@ -18,7 +18,7 @@ import { loadSeries } from '../../runner/series-data.mjs';
 import { buildReport, fillStats, marketRows, feeModelReport, makerReport, ordersReport, recordReport } from '../../runner/engine/report.mjs';
 import { queueModelName, PRINT_LAG_MS } from '../../runner/engine/maker.mjs';
 import { sessionLines } from '../../runner/session-feed.mjs';
-import { feePolicyFor, restingPolicyFor, enginePolicyFor, assertHooksServable } from '../../api/lib/backtest-datasets.mjs';
+import { feePolicyFor, restingPolicyFor, enginePolicyFor, assertHooksServable, assertOptInCoverage } from '../../api/lib/backtest-datasets.mjs';
 import { fingerprintOfFiles, datasetDigest, localInputs } from '../../api/lib/backtest-fingerprint.mjs';
 import { buildArchive } from '../../runner/archive.mjs';
 import { createLineWriter } from '../../runner/stdin-writer.mjs';
@@ -239,6 +239,13 @@ export async function cmdRun({ dir, flags }) {
     throw new Error('--book-throttle applies to the archive; your own data is never thinned');
   }
   const assets = (flags.assets ?? '').split(',').map((a) => a.trim().toUpperCase()).filter(Boolean);
+  // The queue's window refusal for opt-in and derived streams (spot ends 2026-12-20), over the
+  // days this run replays: this venue's (and, with --assets, those assets') archive days only.
+  if (!generic) {
+    const venueDays = new Set(await localDays(dataRoot, venue, assets));
+    const own = days.filter((d) => venueDays.has(d));
+    if (own.length) assertOptInCoverage({ datasets: manifest.datasets, venue, from: own[0], to: own[own.length - 1] });
+  }
 
   const markets = [];
   // Include unusable markets in coverage. Spool each market to its own file

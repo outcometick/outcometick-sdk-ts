@@ -202,6 +202,50 @@ test('ot run refuses on_trade on predict, as the queue does', async () => {
   }
 });
 
+test('ot run refuses spot past 2026-12-20, as the queue does (the instantaneous stream stopped 12-21)', async () => {
+  const dir = await fixture({
+    'outcometick.json': JSON.stringify({
+      schema: 1, language: 'nodejs@24', entry: 'strategy.mjs:T',
+      hooks: ['on_market_open', 'on_tick'], datasets: ['settlement', 'book', 'spot'],
+    }),
+    'strategy.mjs': 'import { Strategy } from "outcometick";\n'
+      + 'export default class T extends Strategy { onMarketOpen() {} onTick() { return null; } }\n',
+  });
+  // Refused before any data is read: a recognisable polymarket path for that day is enough.
+  const archive = await fixture({ 'data/polymarket/daily/markets/BTC/BTC-5m-markets-2026-12-22.jsonl.gz': '' });
+  try {
+    const { code, stderr } = await ot(['run', dir, '--data', archive, '--venue', 'polymarket']);
+    assert.equal(code, 1);
+    assert.match(stderr, /E_COVERAGE[\s\S]*spot is not captured for 2026-12-2\d\.\.2026-12-22 on polymarket \(captured from \S+ to 2026-12-20\)/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+    await rm(archive, { recursive: true, force: true });
+  }
+});
+
+test('ot run spot check counts only the chosen venue: a Predict.fun day after 12-20 in the same root does not refuse', async () => {
+  const { localDays } = await import('./local-data.mjs');
+  const root = await fixture({
+    'data/polymarket/daily/markets/BTC/BTC-5m-markets-2026-12-10.jsonl.gz': '',
+    'data/predict-fun/markets/predict-markets-2026-12-22.jsonl.gz': '',
+    'notes-2026-12-23.txt': '',
+  });
+  try {
+    const pm = await localDays(root, 'polymarket');
+    assert.ok(pm.length > 0 && pm.every((d) => d <= '2026-12-20'), pm.join(' '));
+    assert.ok((await localDays(root)).some((d) => d >= '2026-12-22'), 'the unfiltered list still holds every venue');
+    assert.ok((await localDays(root, 'predict')).every((d) => d >= '2026-12-21'));
+    // same venue, another asset: with assets given, its days do not count
+    await mkdir(path.join(root, 'data/polymarket/daily/markets/ETH'), { recursive: true });
+    await writeFile(path.join(root, 'data/polymarket/daily/markets/ETH/ETH-5m-markets-2026-12-22.jsonl.gz'), '');
+    const btc = await localDays(root, 'polymarket', ['BTC']);
+    assert.ok(btc.includes('2026-12-10') && btc.every((d) => d <= '2026-12-20'), `BTC kept, ETH dropped: ${btc.join(' ')}`);
+    assert.ok((await localDays(root, 'polymarket')).some((d) => d >= '2026-12-21'), 'without assets every polymarket day counts');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('ot check --venue predict refuses on_trade; without --venue it passes as before', async () => {
   const dir = await fixture({
     'outcometick.json': JSON.stringify({

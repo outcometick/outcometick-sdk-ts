@@ -155,11 +155,17 @@ export async function loadLocalDay({
 }
 
 /** Days a local archive appears to hold for the runner, sorted (Kalshi is not replayed). */
-export async function localDays(root) {
+export async function localDays(root, venue = null, assets = []) {
+  const wantAssets = new Set(assets.map((a) => String(a).toUpperCase()));
   const all = await walk(root);
   const days = new Set();
   for (const rel of all) {
-    if (classifyPath(rel).venue === 'kalshi') continue;
+    const meta = classifyPath(rel);
+    if (meta.venue === 'kalshi') continue;
+    // one venue's archive days (the coverage check in ot run): not other files, as archiveVenues
+    if (venue && (meta.venue !== venue || meta.dataset === 'other')) continue;
+    // and, when given, only the assets this run replays (a file without an asset stays)
+    if (venue && wantAssets.size && meta.asset && !wantAssets.has(String(meta.asset).toUpperCase())) continue;
     const d = dayOfPath(rel);
     if (d) days.add(d);
   }
