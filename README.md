@@ -5,7 +5,7 @@
   scripts/publish-sdk-repos.mjs and overwritten wholesale on each publish.
   An edit made here survives until the next publish and then disappears.
 
-  Generated from monorepo revision 946f5aab45ea7a13b6e9005f1f8171f978a05bb6.
+  Generated from monorepo revision 8ffc30862bed49adf165ddf12c029573d45f8810.
 -->
 
 # outcometick
@@ -221,3 +221,24 @@ Full reference: https://outcometick.com/docs/sdk
 - [SDK reference](https://outcometick.com/docs/sdk) — manifest, hooks, `ctx`, limits
 - [Data API](https://outcometick.com/docs) — the archive these strategies read
 - [Discord](https://discord.gg/ZDMqkptwm5) (English and 中文) and [Telegram](https://t.me/+TcK_hJOzOz5mZTk1) — questions and strategy talk
+
+## Live stream
+
+Order books, best prices and trades over WebSocket, with a live-stream key. A key is for one
+venue (`polymarket`, `predict` or `kalshi`); name it and the client finds that venue's servers,
+moves to another one when a connection is lost and rebuilds its books.
+
+```js
+import { LiveStream } from "outcometick/live";
+
+const live = new LiveStream({ venue: "polymarket" });                // key from OT_LIVE_KEY
+live.on("book", (b) => console.log(b.market, b.up.bids[0], b.up.asks[0], b.down.asks[0]));
+live.on("trade", (t) => console.log(t));
+live.on("stale", (market) => console.log(market, "has no valid book until its next one"));
+live.on("disconnected", ({ reason }) => console.log("reconnecting", reason));
+live.on("fatal", (err) => { throw err; });                          // key refused or ended
+live.subscribe({ assets: ["BTC"], intervals: ["5m"], channels: ["book", "trades"] });
+```
+
+Trades during a disconnection are not sent again. With several programs on one key, give each
+its own fixed `clientId`, or restarting one can end another.

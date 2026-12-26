@@ -202,7 +202,7 @@ test('ot run refuses on_trade on predict, as the queue does', async () => {
   }
 });
 
-test('ot run refuses spot past 2026-12-20, as the queue does (the instantaneous stream stopped 12-21)', async () => {
+test('ot run no longer refuses spot past 2026-12-20: the span was restored from Chainlink\'s history, the window is open again', async () => {
   const dir = await fixture({
     'outcometick.json': JSON.stringify({
       schema: 1, language: 'nodejs@24', entry: 'strategy.mjs:T',
@@ -211,12 +211,12 @@ test('ot run refuses spot past 2026-12-20, as the queue does (the instantaneous 
     'strategy.mjs': 'import { Strategy } from "outcometick";\n'
       + 'export default class T extends Strategy { onMarketOpen() {} onTick() { return null; } }\n',
   });
-  // Refused before any data is read: a recognisable polymarket path for that day is enough.
+  // The window check runs before any data is read: a recognisable polymarket path for that day is enough to reach it.
   const archive = await fixture({ 'data/polymarket/daily/markets/BTC/BTC-5m-markets-2026-12-22.jsonl.gz': '' });
   try {
     const { code, stderr } = await ot(['run', dir, '--data', archive, '--venue', 'polymarket']);
-    assert.equal(code, 1);
-    assert.match(stderr, /E_COVERAGE[\s\S]*spot is not captured for 2026-12-2\d\.\.2026-12-22 on polymarket \(captured from \S+ to 2026-12-20\)/);
+    assert.equal(typeof code, 'number');
+    assert.doesNotMatch(stderr, /spot is not captured/);
   } finally {
     await rm(dir, { recursive: true, force: true });
     await rm(archive, { recursive: true, force: true });

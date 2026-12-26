@@ -7,7 +7,7 @@ import { FIRST_COMPLETE_DAY, BACKTEST_WINDOW_DAYS } from './coverage-window.mjs'
 export const SCHEMA_VERSION = 1;
 
 /** SDK version reported by the docs page and stamped into every report. */
-export const SDK_VERSION = '3.1.7';
+export const SDK_VERSION = '3.2.0';
 
 /**
  * Sandbox image protocol version. Bump when engine, harness or result
@@ -237,12 +237,10 @@ export const CAPTURE_WINDOWS = Object.freeze({
     book: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
     // Capture began at 2026-09-02T00:42:18.154Z; 09-03 is the first full day.
     bbo: Object.freeze({ from: '2026-09-03', to: null }),
-    // The same tree as `prices`, fed differently (see DATASETS.spot). The
-    // instantaneous stream stopped 2026-12-21 17:01 UTC (owner 2026-12-22: not
-    // bought back for now), so 12-20 is its last complete day. `prices` keeps
-    // to: null: settlement expansion reads it per range, and a missing file is
-    // skipped as twap30s's have been since 2026-10-20.
-    spot: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: '2026-12-20' }),
+    // The same tree as `prices`, fed differently (see DATASETS.spot). The span
+    // 2026-12-21 17:01:04 to 2026-12-25 19:00 UTC was restored from Chainlink's
+    // report history (2026-12-26): complete, with an empty recv_ms.
+    spot: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
     trades: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
     markets: Object.freeze({ from: FIRST_COMPLETE_DAY.polymarket, to: null }),
   }),

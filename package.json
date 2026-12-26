@@ -1,7 +1,7 @@
 {
   "name": "outcometick",
   "mcpName": "io.github.outcometick/outcometick",
-  "version": "3.1.7",
+  "version": "3.2.0",
   "description": "Strategy SDK and CLI for outcometick prediction-market backtests",
   "type": "module",
   "license": "MIT",
@@ -25,6 +25,10 @@
     "./data": {
       "types": "./client/data.d.ts",
       "default": "./client/data.mjs"
+    },
+    "./live": {
+      "types": "./client/live.d.ts",
+      "default": "./client/live.mjs"
     }
   },
   "engines": {
@@ -46,7 +50,8 @@
     "test": "node --test runner/analyze/*.test.mjs runner/engine/*.test.mjs runner/harness/node/*.test.mjs cli/*.test.mjs client/*.test.mjs"
   },
   "dependencies": {
-    "acorn": "^8.18.0"
+    "acorn": "^8.18.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "typescript": "^5.6.0"
